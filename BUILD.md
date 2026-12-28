@@ -1,4 +1,4 @@
-# Building ArpCut
+# Building cutter
 
 ## Prerequisites
 
@@ -15,12 +15,13 @@
 ### macOS
 - **libpcap** (bundled with macOS)
 - Xcode command line tools: `xcode-select --install`
-- For `.app` bundle: convert `exe/icon.ico` to `.icns` using `iconutil`
-- Run with `sudo` for full functionality (BPF access)
+- `exe/icon.icns` is already checked in — no manual `.ico` → `.icns` conversion needed
+- Run with `sudo` for full functionality (BPF access), or use the in-app
+  **Set Up Access** flow instead
 
 ### Linux
 - **libpcap-dev**: `sudo apt install libpcap-dev` (Debian/Ubuntu)
-- Run with `sudo` for raw socket access
+- Run with `sudo` for raw socket access, or use the in-app **Set Up Access** flow
 
 ## Building
 
@@ -36,17 +37,29 @@ python build.py
 
 | Platform | Output | Notes |
 |----------|--------|-------|
-| Windows | `dist/ArpCut.exe` | Single-file, UAC admin prompt |
-| macOS | `dist/ArpCut.app` | App bundle directory |
-| Linux | `dist/ArpCut` | Single-file binary |
+| Windows | `dist/cutter.exe` | Single-file, UAC admin prompt; `build.py` also builds `dist/cutter-setup.exe` if Inno Setup (`iscc`) is on `PATH` |
+| macOS | `dist/cutter.app` | App bundle directory; wrap it with `python build.py --dmg` → `dist/cutter-<ver>.dmg` |
+| Linux | `dist/cutter` | Single-file binary |
 
 ## Version Bumping
 
-The version string lives in `src/constants.py` as `__version__`.
-Update it there before building a release:
+cutter uses 0-versioning: the major version stays `0` forever, so only `minor` and
+`patch` ever move. The version string lives in `src/constants.py` as `__version__`,
+but don't edit it by hand — bump it with `build.py`:
 
-```python
-__version__: str = '2.0.0'  # ← bump this
+```bash
+python build.py --bump          # patch: 0.3.0 -> 0.3.1 (default)
+python build.py --bump minor    # minor: 0.3.0 -> 0.4.0
 ```
 
-`build.py` reads this constant and injects it into the PyInstaller build.
+This rewrites `constants.py` in place (nothing else — no commit, tag, or push).
+Commit it, tag `v<version>`, and push the tag to trigger `build-release.yml`:
+
+```bash
+git commit -am "Bump version to <version>"
+git tag v<version> && git push origin v<version>
+```
+
+Or skip the local steps entirely and run the **Bump Version** GitHub Actions
+workflow (`workflow_dispatch`, pick `patch`/`minor`) — it bumps, commits, tags, and
+pushes for you, which is what actually kicks off `build-release.yml`.
