@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 import sys
 
-__version__: str = '0.3.0'
+__version__: str = '0.3.1'
 
 # ---------------------------------------------------------------------------
 # Cross-platform settings paths  (migrated from os.path → pathlib)
