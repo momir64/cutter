@@ -28,11 +28,13 @@ GPL-3.0
 **Discover** — ARP scan (fast) or a thorough ping sweep. Devices show as cards with
 vendor, IP/MAC, nickname, and live state.
 
-**Per-device actions** (click a card to select it — Shift/Ctrl-click for a multi-device
-selection — then right-click for the action menu):
+**Per-device actions** — each card has two buttons, **Spoof** and **Cut**; everything
+else is a right-click menu (click a card to select it — Shift/Ctrl-click for a
+multi-device selection):
 
 | Action | What it does |
 |--------|--------------|
+| **Spoof / Routed** | Routes the device through this PC (ARP only, no drop) — the prerequisite that Blocker, Lag, and Traffic monitor auto-enable; toggle it yourself to route a device with no other effect attached. |
 | **Cut / Restore** | Takes the device off the internet for real — ARP redirect **+** firewall drop, so it's a true cut even while kernel forwarding is on. |
 | **One-way** | Blocks only the device's *outbound* traffic. |
 | **Lag switch** | Intermittent lag — configurable on/off intervals and direction. With several devices selected, each gets the same interval length but a staggered start, so they don't all lag in lockstep. |
@@ -42,6 +44,10 @@ selection — then right-click for the action menu):
 Multi-select applies Cut, One-way, and Lag to every selected device at once; Blocker,
 Traffic monitor, and device details stay single-device actions. Ctrl+Z / Ctrl+Shift+Z /
 Ctrl+Y undo and redo the selection itself.
+
+**Bandwidth ranking** (toolbar) — samples every device for a few seconds, one at a
+time (routed through this PC, then restored), and ranks them by traffic seen — a
+network-wide read-only alternative to opening Traffic monitor on each device.
 
 **Blocker** (per device + network-wide):
 
@@ -60,9 +66,14 @@ Ctrl+Y undo and redo the selection itself.
   <img src="assets/screenshots/traffic.png" alt="Traffic monitor" width="420">
 </p>
 
-**Quality-of-life** — light/dark theme, menu-bar tray, device nicknames,
-remember-cut-devices, a persistent status line, and (Windows) native Aero Snap /
-maximize with a proper rounded-corner, DWM-shadowed frameless window.
+**Quality-of-life** — light/dark theme, a network-interface picker, adjustable scan
+range/thread count, menu-bar tray, device nicknames, remember-cut-devices, a
+persistent status line, and (Windows) native Aero Snap / maximize with a proper
+rounded-corner, DWM-shadowed frameless window.
+
+**Identity shield** (Settings → Privacy, Windows only, needs admin) — randomizes this
+PC's own MAC address and stops it answering NetBIOS/LLMNR/mDNS name queries, so other
+devices on the network can't identify it. Fully reversible.
 
 ---
 
@@ -73,10 +84,12 @@ administrator/root on every OS** — there is no sandbox-safe path. cutter handl
 without a terminal:
 
 - Launch it; if it isn't privileged, a banner offers **Set Up Access**.
-- **Grant Administrator Access** relaunches cutter elevated (native password prompt).
-- **Install Background Helper** installs a small root daemon (`com.arpcut.helper`), the
-  same model as Wireshark / Little Snitch — the unprivileged GUI then drives it over a
-  local socket while holding no privilege itself.
+- **Grant Administrator Access** relaunches cutter elevated — a native UAC prompt on
+  Windows, a password prompt on macOS, PolicyKit on Linux.
+- **Install Background Helper** (macOS/Linux only) installs a small root daemon
+  (`com.arpcut.helper`), the same model as Wireshark / Little Snitch — the unprivileged
+  GUI then drives it over a local socket while holding no privilege itself. Windows has
+  no helper option; it re-elevates via UAC every launch instead.
 - **Nothing is left blocked when you quit or crash.** The GUI holds a session to the
   helper; when it drops, the helper restores every device and clears every rule.
 
@@ -92,9 +105,9 @@ without a terminal:
 
 | Platform | Artifact | Notes |
 |----------|----------|-------|
-| macOS | `cutter-<ver>.dmg` | Drag to Applications. Unsigned builds: right-click → **Open** the first time. |
-| Windows | `cutter-setup.exe` | Inno Setup installer; bundles the **Npcap** driver. |
-| Linux | AppImage / `.deb` | `setcap`/polkit for privileges. |
+| Windows | `cutter-setup.exe` (installer) or `cutter.exe` (standalone) | The installer bundles the **Npcap** driver; the standalone exe needs it installed separately. |
+| macOS | `cutter-<ver>-macOS.zip` (unzip → `cutter.app`) | CI ships a zip, not a `.dmg`; build one yourself with `python build.py --dmg`. Unsigned builds: right-click → **Open** the first time. |
+| Linux | `cutter` (single binary) | No AppImage/`.deb` yet — `chmod +x` and run it directly; `setcap`/PolicyKit for privileges. |
 
 On first launch, use **Set Up Access** (above).
 
@@ -115,8 +128,8 @@ Windows also needs [Npcap](https://npcap.com/) ("WinPcap API-compatible Mode").
 
 ```bash
 pip install pyinstaller
-python build.py            # Windows → dist/cutter/cutter.exe; macOS/Linux → dist/ArpCut-<ver>
-python build.py --dmg      # macOS → dist/ArpCut-<ver>.dmg  (drag-to-Applications)
+python build.py            # Windows → dist/cutter.exe; macOS → dist/cutter.app; Linux → dist/cutter
+python build.py --dmg      # macOS → dist/cutter-<ver>.dmg  (drag-to-Applications)
 ```
 
 - **Windows:** drop `packaging/windows/vendor/npcap.exe`, then run `build.py` — it also
